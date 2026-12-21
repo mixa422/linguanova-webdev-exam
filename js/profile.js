@@ -1,0 +1,366 @@
+/* Личный кабинет: просмотр, изменение и удаление заявок */
+(() => {
+  const state = {
+    orders: [],
+    coursesById: {},
+    tutorsById: {},
+    page: 1,
+    deleteOrderId: null,
+    editingOrder: null
+  };
+
+  const detailsModal = new bootstrap.Modal(document.getElementById('detailsModal'));
+  const editModal = new bootstrap.Modal(document.getElementById('editOrderModal'));
+  const deleteModal = new bootstrap.Modal(document.getElementById('deleteOrderModal'));
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  }
+
+  function getOrderTitle(order) {
+    if (order.course_id) {
+      const course = state.coursesById[order.course_id];
+      return course ? course.name : `Курс #${order.course_id}`;
+    }
+    if (order.tutor_id) {
+      const tutor = state.tutorsById[order.tutor_id];
+      return tutor ? `Репетитор: ${tutor.name}` : `Репетитор #${order.tutor_id}`;
+    }
+    return 'Заявка';
+  }
+
+  function getTeacherName(order) {
+    if (order.course_id && state.coursesById[order.course_id]) {
+      return state.coursesById[order.course_id].teacher;
+    }
+    if (order.tutor_id && state.tutorsById[order.tutor_id]) {
+      return state.tutorsById[order.tutor_id].name;
+    }
+    return '—';
+  }
+
+  function optionList(order) {
+    const labels = {
+      early_registration: 'Ранняя регистрация (−10%)',
+      group_enrollment: 'Групповая запись (−15%)',
+      intensive_course: 'Интенсивный курс (+20%)',
+      supplementary: 'Доп. материалы',
+      personalized: 'Индивидуальные занятия',
+      excursions: 'Экскурсии (+25%)',
+      assessment: 'Оценка уровня',
+      interactive: 'Онлайн-платформа (+50%)'
+    };
+
+    return Object.entries(labels)
+      .filter(([key]) => order[key])
+      .map(([, label]) => `<li>${label}</li>`)
+      .join('') || '<li>Без дополнительных опций</li>';
+  }
+
+  function renderPagination() {
+    const container = document.getElementById('orders-pagination');
+    const totalPages = Math.max(1, Math.ceil(state.orders.length / APP_CONFIG.pageSize));
+    container.innerHTML = '';
+
+    if (!state.orders.length) {
+      return;
+    }
+
+    for (let i = 1; i <= totalPages; i += 1) {
+      const li = document.createElement('li');
+      li.className = `page-item${i === state.page ? ' active' : ''}`;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'page-link';
+      button.textContent = String(i);
+      button.addEventListener('click', () => {
+        state.page = i;
+        renderOrders();
+      });
+      li.appendChild(button);
+      container.appendChild(li);
+    }
+  }
+
+  function renderOrders() {
+    const tbody = document.getElementById('orders-table-body');
+    if (!state.orders.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" class="text-center text-muted">
+            Заявок пока нет. Оформите заявку на <a href="index.html">главной странице</a>.
+          </td>
+        </tr>`;
+      renderPagination();
+      return;
+    }
+
+    const start = (state.page - 1) * APP_CONFIG.pageSize;
+    const pageItems = state.orders.slice(start, start + APP_CONFIG.pageSize);
+
+    tbody.innerHTML = pageItems.map((order, index) => {
+      const number = start + index + 1;
+      return `
+        <tr data-order-id="${order.id}">
+          <td>${number}</td>
+          <td>${escapeHtml(getOrderTitle(order))}</td>
+          <td>${escapeHtml(order.date_start)} ${escapeHtml(order.time_start || '')}</td>
+          <td>${Pricing.formatMoney(order.price)}</td>
+          <td>
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn btn-outline-secondary details-btn">Подробнее</button>
+              <button type="button" class="btn btn-outline-primary edit-btn">Изменить</button>
+              <button type="button" class="btn btn-outline-danger delete-btn">Удалить</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.querySelectorAll('.details-btn').forEach((btn) => {
+      btn.addEventListener('click', (event) => {
+        const id = Number(event.target.closest('[data-order-id]').dataset.orderId);
+        openDetails(id);
+      });
+    });
+    tbody.querySelectorAll('.edit-btn').forEach((btn) => {
+      btn.addEventListener('click', (event) => {
+        const id = Number(event.target.closest('[data-order-id]').dataset.orderId);
+        openEdit(id);
+      });
+    });
+    tbody.querySelectorAll('.delete-btn').forEach((btn) => {
+      btn.addEventListener('click', (event) => {
+        const id = Number(event.target.closest('[data-order-id]').dataset.orderId);
+        state.deleteOrderId = id;
+        deleteModal.show();
+      });
+    });
+
+    renderPagination();
+  }
+
+  function findOrder(id) {
+    return state.orders.find((order) => order.id === id);
+  }
+
+  function openDetails(id) {
+    const order = findOrder(id);
+    if (!order) {
+      return;
+    }
+
+    const title = getOrderTitle(order);
+    const teacher = getTeacherName(order);
+    document.getElementById('details-modal-body').innerHTML = `
+      <p><strong>Название:</strong> ${escapeHtml(title)}</p>
+      <p><strong>Преподаватель / репетитор:</strong> ${escapeHtml(teacher)}</p>
+      <p><strong>Дата:</strong> ${escapeHtml(order.date_start)}</p>
+      <p><strong>Время:</strong> ${escapeHtml(order.time_start)}</p>
+      <p><strong>Продолжительность:</strong> ${escapeHtml(order.duration)} ч</p>
+      <p><strong>Студентов:</strong> ${escapeHtml(order.persons)}</p>
+      <p><strong>Стоимость:</strong> ${Pricing.formatMoney(order.price)}</p>
+      <p class="mb-1"><strong>Скидки и надбавки:</strong></p>
+      <ul>${optionList(order)}</ul>
+    `;
+    detailsModal.show();
+  }
+
+  function recalcEditPrice() {
+    const order = state.editingOrder;
+    if (!order) {
+      return null;
+    }
+
+    const dateStart = document.getElementById('edit-date').value;
+    const timeStart = document.getElementById('edit-time').value;
+    const persons = Number(document.getElementById('edit-persons').value || 1);
+    const duration = Number(document.getElementById('edit-duration').value || 1);
+    const options = {
+      supplementary: document.getElementById('edit-supplementary').checked,
+      personalized: document.getElementById('edit-personalized').checked,
+      excursions: document.getElementById('edit-excursions').checked,
+      assessment: document.getElementById('edit-assessment').checked,
+      interactive: document.getElementById('edit-interactive').checked
+    };
+
+    let result;
+    if (order.course_id && state.coursesById[order.course_id]) {
+      const course = state.coursesById[order.course_id];
+      result = Pricing.calculateCoursePrice({
+        courseFeePerHour: course.course_fee_per_hour,
+        durationInHours: duration,
+        dateStart,
+        timeStart,
+        studentsNumber: persons,
+        weekLength: course.week_length,
+        totalLength: course.total_length,
+        ...options
+      });
+    } else if (order.tutor_id && state.tutorsById[order.tutor_id]) {
+      const tutor = state.tutorsById[order.tutor_id];
+      result = Pricing.calculateTutorPrice({
+        pricePerHour: tutor.price_per_hour,
+        duration,
+        dateStart,
+        timeStart,
+        studentsNumber: persons,
+        ...options
+      });
+    } else {
+      result = {
+        price: Number(order.price) || 0,
+        flags: {
+          early_registration: document.getElementById('edit-early').checked,
+          group_enrollment: document.getElementById('edit-group').checked,
+          intensive_course: document.getElementById('edit-intensive').checked,
+          ...options
+        }
+      };
+    }
+
+    document.getElementById('edit-early').checked = result.flags.early_registration;
+    document.getElementById('edit-group').checked = result.flags.group_enrollment;
+    document.getElementById('edit-intensive').checked = result.flags.intensive_course;
+    document.getElementById('edit-price').textContent = Pricing.formatMoney(result.price);
+    return result;
+  }
+
+  function openEdit(id) {
+    const order = findOrder(id);
+    if (!order) {
+      return;
+    }
+
+    state.editingOrder = order;
+    document.getElementById('edit-order-id').value = order.id;
+    document.getElementById('edit-course-id').value = order.course_id || '';
+    document.getElementById('edit-tutor-id').value = order.tutor_id || '';
+    document.getElementById('edit-title').value = getOrderTitle(order);
+    document.getElementById('edit-teacher').value = getTeacherName(order);
+    document.getElementById('edit-date').value = order.date_start;
+    document.getElementById('edit-time').value = String(order.time_start || '').slice(0, 5);
+    document.getElementById('edit-duration').value = order.duration;
+    document.getElementById('edit-persons').value = order.persons;
+
+    document.getElementById('edit-supplementary').checked = Boolean(order.supplementary);
+    document.getElementById('edit-personalized').checked = Boolean(order.personalized);
+    document.getElementById('edit-excursions').checked = Boolean(order.excursions);
+    document.getElementById('edit-assessment').checked = Boolean(order.assessment);
+    document.getElementById('edit-interactive').checked = Boolean(order.interactive);
+
+    recalcEditPrice();
+    editModal.show();
+  }
+
+  async function saveEdit(event) {
+    event.preventDefault();
+    const orderId = Number(document.getElementById('edit-order-id').value);
+    const result = recalcEditPrice();
+    if (!result) {
+      Notifications.error('Не удалось рассчитать стоимость.');
+      return;
+    }
+
+    const payload = {
+      date_start: document.getElementById('edit-date').value,
+      time_start: document.getElementById('edit-time').value,
+      duration: Number(document.getElementById('edit-duration').value),
+      persons: Number(document.getElementById('edit-persons').value),
+      price: result.price,
+      early_registration: result.flags.early_registration,
+      group_enrollment: result.flags.group_enrollment,
+      intensive_course: result.flags.intensive_course,
+      supplementary: result.flags.supplementary,
+      personalized: result.flags.personalized,
+      excursions: result.flags.excursions,
+      assessment: result.flags.assessment,
+      interactive: result.flags.interactive
+    };
+
+    const courseId = Number(document.getElementById('edit-course-id').value);
+    const tutorId = Number(document.getElementById('edit-tutor-id').value);
+    if (courseId) {
+      payload.course_id = courseId;
+      payload.tutor_id = 0;
+    } else if (tutorId) {
+      payload.tutor_id = tutorId;
+      payload.course_id = 0;
+    }
+
+    try {
+      const updated = await ApiClient.updateOrder(orderId, payload);
+      const index = state.orders.findIndex((item) => item.id === orderId);
+      if (index >= 0) {
+        state.orders[index] = { ...state.orders[index], ...updated, ...payload };
+      }
+      renderOrders();
+      document.getElementById('edit-order-form').reset();
+      editModal.hide();
+      Notifications.success('Заявка успешно обновлена.');
+    } catch (error) {
+      Notifications.error(error.message || 'Ошибка при сохранении заявки.');
+    }
+  }
+
+  async function confirmDelete() {
+    if (!state.deleteOrderId) {
+      return;
+    }
+
+    try {
+      await ApiClient.deleteOrder(state.deleteOrderId);
+      state.orders = state.orders.filter((order) => order.id !== state.deleteOrderId);
+      const maxPage = Math.max(1, Math.ceil(state.orders.length / APP_CONFIG.pageSize));
+      if (state.page > maxPage) {
+        state.page = maxPage;
+      }
+      state.deleteOrderId = null;
+      deleteModal.hide();
+      renderOrders();
+      Notifications.success('Заявка удалена.');
+    } catch (error) {
+      Notifications.error(error.message || 'Не удалось удалить заявку.');
+    }
+  }
+
+  async function loadData() {
+    try {
+      const [orders, courses, tutors] = await Promise.all([
+        ApiClient.getOrders(),
+        ApiClient.getCourses(),
+        ApiClient.getTutors()
+      ]);
+
+      state.orders = Array.isArray(orders) ? orders : [];
+      state.coursesById = Object.fromEntries((courses || []).map((item) => [item.id, item]));
+      state.tutorsById = Object.fromEntries((tutors || []).map((item) => [item.id, item]));
+      renderOrders();
+    } catch (error) {
+      document.getElementById('orders-table-body').innerHTML =
+        `<tr><td colspan="5" class="text-center text-danger">${escapeHtml(error.message)}</td></tr>`;
+      Notifications.error(error.message || 'Ошибка загрузки заявок.');
+    }
+  }
+
+  function bindEvents() {
+    document.getElementById('edit-order-form').addEventListener('submit', saveEdit);
+    document.getElementById('confirm-delete-btn').addEventListener('click', confirmDelete);
+
+    ['edit-date', 'edit-time', 'edit-duration', 'edit-persons',
+      'edit-supplementary', 'edit-personalized', 'edit-excursions',
+      'edit-assessment', 'edit-interactive'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', recalcEditPrice);
+      document.getElementById(id).addEventListener('change', recalcEditPrice);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    bindEvents();
+    loadData();
+  });
+})();
