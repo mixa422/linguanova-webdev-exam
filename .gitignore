@@ -4,3 +4,19 @@ node_modules/
 *.log
 .idea/
 .vscode/
+
+# Cursor / AI tooling — не коммитить
+.cursor/
+.cursorrules
+.cursorignore
+.cursorindexingignore
+AGENTS.md
+.claude/
+.aider*
+.continue/
+.copilot/
+.github/copilot-instructions.md
+*.canvas.tsx
+.agent/
+.agents/
+agent-transcripts/
