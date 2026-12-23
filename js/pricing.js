@@ -13,7 +13,13 @@ const Pricing = (() => {
   function isWeekendOrHoliday(dateString) {
     const date = new Date(`${dateString}T00:00:00`);
     const day = date.getDay();
-    return day === 0 || day === 6;
+    const month = date.getMonth() + 1;
+    const dayOfMonth = date.getDate();
+    // Федеральные праздничные даты, без ежегодных переносов выходных.
+    const fixedHolidays = ['2-23', '3-8', '5-1', '5-9', '6-12', '11-4'];
+    return day === 0 || day === 6
+      || (month === 1 && dayOfMonth <= 8)
+      || fixedHolidays.includes(`${month}-${dayOfMonth}`);
   }
 
   function getMorningSurcharge(timeStart) {
@@ -26,11 +32,16 @@ const Pricing = (() => {
     return minutes >= 18 * 60 && minutes <= 20 * 60 ? EVENING_SURCHARGE : 0;
   }
 
-  function monthsAhead(dateString) {
+  function isEarlyRegistration(dateString) {
     const start = new Date(`${dateString}T00:00:00`);
     const now = new Date();
-    const diffMs = start.getTime() - now.getTime();
-    return diffMs / (1000 * 60 * 60 * 24 * 30);
+    now.setHours(0, 0, 0, 0);
+    const day = now.getDate();
+    now.setDate(1);
+    now.setMonth(now.getMonth() + 1);
+    const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    now.setDate(Math.min(day, lastDay));
+    return start >= now;
   }
 
   function buildOptionsFlags({
@@ -45,7 +56,7 @@ const Pricing = (() => {
     interactive
   }) {
     return {
-      early_registration: monthsAhead(dateStart) >= 1,
+      early_registration: isEarlyRegistration(dateStart),
       group_enrollment: Number(studentsNumber) >= 5,
       intensive_course: Number(weekLength) >= 5,
       supplementary: Boolean(supplementary),
@@ -168,7 +179,8 @@ const Pricing = (() => {
 
   function addWeeksToDate(dateStart, weeks) {
     const date = new Date(`${dateStart}T00:00:00`);
-    date.setDate(date.getDate() + Number(weeks) * 7);
+    // Если занятия проводятся раз в неделю, первое занятие уже входит в курс.
+    date.setDate(date.getDate() + Math.max(0, Number(weeks) - 1) * 7);
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
@@ -185,6 +197,6 @@ const Pricing = (() => {
     addHoursToTime,
     addWeeksToDate,
     formatMoney,
-    monthsAhead
+    isEarlyRegistration
   };
 })();

@@ -275,7 +275,8 @@
     const dateSelect = document.getElementById('order-date');
     const dates = Object.keys(dateTimeMap).sort();
     dateSelect.innerHTML = dates.length
-      ? dates.map((date) => `<option value="${date}">${date}</option>`).join('')
+      ? '<option value="">Выберите дату</option>'
+        + dates.map((date) => `<option value="${date}">${date}</option>`).join('')
       : '<option value="">Нет доступных дат</option>';
     if (preferredDate && dates.includes(preferredDate)) {
       dateSelect.value = preferredDate;
@@ -322,11 +323,17 @@
     const mode = document.getElementById('order-mode').value;
     const dateStart = document.getElementById('order-date').value;
     const timeStart = document.getElementById('order-time').value;
-    const persons = Number(document.getElementById('order-persons').value || 1);
+    const persons = Number(document.getElementById('order-persons').value);
     const manual = getManualOptions();
 
-    if (!dateStart || !timeStart) {
+    const durationInput = document.getElementById('order-tutor-duration');
+    if (!dateStart || !timeStart || !Number.isInteger(persons) || persons < 1 || persons > 20
+        || (mode === 'create-tutor' && !durationInput.checkValidity())) {
       document.getElementById('order-price').textContent = '0 ₽';
+      document.getElementById('opt-early').checked = false;
+      document.getElementById('opt-group').checked = false;
+      document.getElementById('opt-intensive').checked = false;
+      document.getElementById('option-chips').innerHTML = '';
       return null;
     }
 
@@ -392,6 +399,7 @@
     const courseWrap = document.getElementById('field-course-name-wrap');
     const durationWrap = document.getElementById('field-duration-wrap');
     const tutorDurationWrap = document.getElementById('field-tutor-duration-wrap');
+    const durationInput = document.getElementById('order-tutor-duration');
 
     if (mode === 'create-course') {
       title.textContent = 'Оформление заявки';
@@ -399,12 +407,16 @@
       courseWrap.hidden = false;
       durationWrap.hidden = false;
       tutorDurationWrap.hidden = true;
+      durationInput.disabled = true;
+      durationInput.required = false;
     } else {
       title.textContent = 'Оформление заявки';
       submitBtn.textContent = 'Отправить';
       courseWrap.hidden = true;
       durationWrap.hidden = true;
       tutorDurationWrap.hidden = false;
+      durationInput.disabled = false;
+      durationInput.required = true;
     }
   }
 
@@ -424,6 +436,7 @@
     document.getElementById('order-tutor-id').value = '';
     document.getElementById('order-course-name').value = course.name;
     document.getElementById('order-teacher').value = course.teacher;
+    document.getElementById('order-duration-info').value = `${course.total_length} нед.`;
     document.getElementById('order-persons').value = 1;
     document.querySelectorAll('.order-option').forEach((input) => {
       input.checked = false;
@@ -462,7 +475,9 @@
     for (let i = 1; i <= 14; i += 1) {
       const d = new Date(today);
       d.setDate(today.getDate() + i);
-      const isoDate = d.toISOString().slice(0, 10);
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const isoDate = `${d.getFullYear()}-${month}-${day}`;
       dates.push(isoDate);
     }
     state.dateTimeMap = {};
@@ -509,7 +524,7 @@
     event.preventDefault();
     const result = updatePriceAndFlags();
     if (!result) {
-      Notifications.error('Заполните дату и время занятия.');
+      Notifications.error('Проверьте дату, время, количество студентов и продолжительность.');
       return;
     }
 

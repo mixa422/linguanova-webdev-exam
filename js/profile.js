@@ -156,8 +156,11 @@
 
     const title = getOrderTitle(order);
     const teacher = getTeacherName(order);
+    const course = state.coursesById[order.course_id];
+    const description = course ? course.description : '';
     document.getElementById('details-modal-body').innerHTML = `
       <p><strong>Название:</strong> ${escapeHtml(title)}</p>
+      ${description ? `<p><strong>Описание:</strong> ${escapeHtml(description)}</p>` : ''}
       <p><strong>Преподаватель / репетитор:</strong> ${escapeHtml(teacher)}</p>
       <p><strong>Дата:</strong> ${escapeHtml(order.date_start)}</p>
       <p><strong>Время:</strong> ${escapeHtml(order.time_start)}</p>
@@ -180,6 +183,10 @@
     const timeStart = document.getElementById('edit-time').value;
     const persons = Number(document.getElementById('edit-persons').value || 1);
     const duration = Number(document.getElementById('edit-duration').value || 1);
+    if (!dateStart || !timeStart || !Number.isInteger(persons) || persons < 1 || persons > 20) {
+      document.getElementById('edit-price').textContent = '0 ₽';
+      return null;
+    }
     const options = {
       supplementary: document.getElementById('edit-supplementary').checked,
       personalized: document.getElementById('edit-personalized').checked,
@@ -191,9 +198,13 @@
     let result;
     if (order.course_id && state.coursesById[order.course_id]) {
       const course = state.coursesById[order.course_id];
+      if (!(course.start_dates || []).some((date) => String(date).slice(0, 16) === `${dateStart}T${timeStart}`)) {
+        document.getElementById('edit-price').textContent = '0 ₽';
+        return null;
+      }
       result = Pricing.calculateCoursePrice({
         courseFeePerHour: course.course_fee_per_hour,
-        durationInHours: duration,
+        durationInHours: Number(course.total_length) * Number(course.week_length),
         dateStart,
         timeStart,
         studentsNumber: persons,
@@ -202,6 +213,10 @@
         ...options
       });
     } else if (order.tutor_id && state.tutorsById[order.tutor_id]) {
+      if (!Number.isInteger(duration) || duration < 1 || duration > 40) {
+        document.getElementById('edit-price').textContent = '0 ₽';
+        return null;
+      }
       const tutor = state.tutorsById[order.tutor_id];
       result = Pricing.calculateTutorPrice({
         pricePerHour: tutor.price_per_hour,
@@ -244,7 +259,16 @@
     document.getElementById('edit-teacher').value = getTeacherName(order);
     document.getElementById('edit-date').value = order.date_start;
     document.getElementById('edit-time').value = String(order.time_start || '').slice(0, 5);
-    document.getElementById('edit-duration').value = order.duration;
+    const durationInput = document.getElementById('edit-duration');
+    const course = state.coursesById[order.course_id];
+    durationInput.readOnly = Boolean(course);
+    if (course) {
+      durationInput.removeAttribute('max');
+      durationInput.value = Number(course.total_length) * Number(course.week_length);
+    } else {
+      durationInput.max = 40;
+      durationInput.value = order.duration;
+    }
     document.getElementById('edit-persons').value = order.persons;
 
     document.getElementById('edit-supplementary').checked = Boolean(order.supplementary);
@@ -262,7 +286,7 @@
     const orderId = Number(document.getElementById('edit-order-id').value);
     const result = recalcEditPrice();
     if (!result) {
-      Notifications.error('Не удалось рассчитать стоимость.');
+      Notifications.error('Проверьте параметры заявки. Для курса выберите доступные дату и время.');
       return;
     }
 
