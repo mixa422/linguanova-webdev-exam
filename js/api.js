@@ -12,32 +12,48 @@ const ApiClient = (() => {
   }
 
   async function request(path, options = {}) {
-    const response = await fetch(buildUrl(path), {
-      ...options,
-      headers: {
-        Accept: 'application/json',
-        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(options.headers || {})
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(buildUrl(path), {
+        ...options,
+        signal: controller.signal,
+        headers: {
+          Accept: 'application/json',
+          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+          ...(options.headers || {})
+        }
+      });
+
+      let data = null;
+      const text = await response.text();
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch (_error) {
+          throw new Error(response.ok ? 'Сервер вернул некорректный JSON'
+            : `Ошибка сервера (${response.status})`);
+        }
       }
-    });
 
-    let data = null;
-    const text = await response.text();
-    if (text) {
-      try {
-        data = JSON.parse(text);
-      } catch (error) {
-        throw new Error('Сервер вернул некорректный JSON');
+      if (!response.ok || (data && data.error)) {
+        const message = (data && (data.error || data.message))
+          || `Ошибка запроса (${response.status})`;
+        throw new Error(message);
       }
-    }
 
-    if (!response.ok) {
-      const message = (data && (data.error || data.message))
-        || `Ошибка запроса (${response.status})`;
-      throw new Error(message);
+      return data;
+    } catch (error) {
+      if (error.name === 'AbortError') {
+        throw new Error('Сервер не ответил вовремя. Повторите попытку.');
+      }
+      if (error instanceof TypeError) {
+        throw new Error('Нет соединения с API. Проверьте подключение к интернету.');
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeout);
     }
-
-    return data;
   }
 
   return {

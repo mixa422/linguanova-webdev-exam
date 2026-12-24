@@ -14,13 +14,17 @@ const Notifications = (() => {
     alert.className = `alert alert-${type} alert-dismissible fade show shadow-sm`;
     alert.setAttribute('role', 'alert');
     alert.innerHTML = `
-      <span>${message}</span>
+      <span></span>
       <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>
     `;
+    alert.querySelector('span').textContent = String(message);
 
     container.prepend(alert);
 
     window.setTimeout(() => {
+      if (!alert.isConnected) {
+        return;
+      }
       const instance = bootstrap.Alert.getOrCreateInstance(alert);
       instance.close();
     }, APP_CONFIG.notificationTimeoutMs);
