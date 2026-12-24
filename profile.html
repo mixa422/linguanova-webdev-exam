@@ -140,19 +140,19 @@
               <div class="row g-2">
                 <div class="col-md-6">
                   <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="edit-early" data-option="early_registration">
+                    <input class="form-check-input" type="checkbox" id="edit-early" data-option="early_registration" disabled>
                     <label class="form-check-label" for="edit-early">Ранняя регистрация</label>
                   </div>
                 </div>
                 <div class="col-md-6">
                   <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="edit-group" data-option="group_enrollment">
+                    <input class="form-check-input" type="checkbox" id="edit-group" data-option="group_enrollment" disabled>
                     <label class="form-check-label" for="edit-group">Групповая запись</label>
                   </div>
                 </div>
                 <div class="col-md-6">
                   <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="edit-intensive" data-option="intensive_course">
+                    <input class="form-check-input" type="checkbox" id="edit-intensive" data-option="intensive_course" disabled>
                     <label class="form-check-label" for="edit-intensive">Интенсивный курс</label>
                   </div>
                 </div>
@@ -195,7 +195,7 @@
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-            <button type="submit" class="btn btn-primary">Сохранить</button>
+            <button type="submit" class="btn btn-primary" id="save-edit-btn">Сохранить</button>
           </div>
         </form>
       </div>

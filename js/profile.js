@@ -148,9 +148,25 @@
     return state.orders.find((order) => order.id === id);
   }
 
-  function openDetails(id) {
-    const order = findOrder(id);
-    if (!order) {
+  async function openDetails(id) {
+    const body = document.getElementById('details-modal-body');
+    body.textContent = 'Загрузка информации о заявке…';
+    detailsModal.show();
+    const requestId = String(id);
+    body.dataset.requestId = requestId;
+    let order;
+    try {
+      order = await ApiClient.getOrder(id);
+      if (!order || typeof order !== 'object') {
+        throw new Error('Не удалось получить информацию о заявке.');
+      }
+    } catch (error) {
+      if (body.dataset.requestId === requestId) {
+        body.textContent = error.message;
+      }
+      return;
+    }
+    if (body.dataset.requestId !== requestId) {
       return;
     }
 
@@ -158,7 +174,7 @@
     const teacher = getTeacherName(order);
     const course = state.coursesById[order.course_id];
     const description = course ? course.description : '';
-    document.getElementById('details-modal-body').innerHTML = `
+    body.innerHTML = `
       <p><strong>Название:</strong> ${escapeHtml(title)}</p>
       ${description ? `<p><strong>Описание:</strong> ${escapeHtml(description)}</p>` : ''}
       <p><strong>Преподаватель / репетитор:</strong> ${escapeHtml(teacher)}</p>
@@ -170,7 +186,6 @@
       <p class="mb-1"><strong>Скидки и надбавки:</strong></p>
       <ul>${optionList(order)}</ul>
     `;
-    detailsModal.show();
   }
 
   function recalcEditPrice() {
@@ -181,8 +196,8 @@
 
     const dateStart = document.getElementById('edit-date').value;
     const timeStart = document.getElementById('edit-time').value;
-    const persons = Number(document.getElementById('edit-persons').value || 1);
-    const duration = Number(document.getElementById('edit-duration').value || 1);
+    const persons = Number(document.getElementById('edit-persons').value);
+    const duration = Number(document.getElementById('edit-duration').value);
     if (!dateStart || !timeStart || !Number.isInteger(persons) || persons < 1 || persons > 20) {
       document.getElementById('edit-price').textContent = '0 ₽';
       return null;
@@ -227,15 +242,8 @@
         ...options
       });
     } else {
-      result = {
-        price: Number(order.price) || 0,
-        flags: {
-          early_registration: document.getElementById('edit-early').checked,
-          group_enrollment: document.getElementById('edit-group').checked,
-          intensive_course: document.getElementById('edit-intensive').checked,
-          ...options
-        }
-      };
+      document.getElementById('edit-price').textContent = 'Недоступно';
+      return null;
     }
 
     document.getElementById('edit-early').checked = result.flags.early_registration;
@@ -283,6 +291,10 @@
 
   async function saveEdit(event) {
     event.preventDefault();
+    const saveButton = document.getElementById('save-edit-btn');
+    if (saveButton.disabled) {
+      return;
+    }
     const orderId = Number(document.getElementById('edit-order-id').value);
     const result = recalcEditPrice();
     if (!result) {
@@ -316,11 +328,12 @@
       payload.course_id = 0;
     }
 
+    saveButton.disabled = true;
     try {
       const updated = await ApiClient.updateOrder(orderId, payload);
       const index = state.orders.findIndex((item) => item.id === orderId);
       if (index >= 0) {
-        state.orders[index] = { ...state.orders[index], ...updated, ...payload };
+        state.orders[index] = { ...state.orders[index], ...payload, ...updated };
       }
       renderOrders();
       document.getElementById('edit-order-form').reset();
@@ -328,17 +341,22 @@
       Notifications.success('Заявка успешно обновлена.');
     } catch (error) {
       Notifications.error(error.message || 'Ошибка при сохранении заявки.');
+    } finally {
+      saveButton.disabled = false;
     }
   }
 
   async function confirmDelete() {
-    if (!state.deleteOrderId) {
+    const button = document.getElementById('confirm-delete-btn');
+    const orderId = state.deleteOrderId;
+    if (!orderId || button.disabled) {
       return;
     }
 
+    button.disabled = true;
     try {
-      await ApiClient.deleteOrder(state.deleteOrderId);
-      state.orders = state.orders.filter((order) => order.id !== state.deleteOrderId);
+      await ApiClient.deleteOrder(orderId);
+      state.orders = state.orders.filter((order) => order.id !== orderId);
       const maxPage = Math.max(1, Math.ceil(state.orders.length / APP_CONFIG.pageSize));
       if (state.page > maxPage) {
         state.page = maxPage;
@@ -349,21 +367,34 @@
       Notifications.success('Заявка удалена.');
     } catch (error) {
       Notifications.error(error.message || 'Не удалось удалить заявку.');
+    } finally {
+      button.disabled = false;
     }
   }
 
   async function loadData() {
     try {
-      const [orders, courses, tutors] = await Promise.all([
+      const [orders, courses, tutors] = await Promise.allSettled([
         ApiClient.getOrders(),
         ApiClient.getCourses(),
         ApiClient.getTutors()
       ]);
 
-      state.orders = Array.isArray(orders) ? orders : [];
-      state.coursesById = Object.fromEntries((courses || []).map((item) => [item.id, item]));
-      state.tutorsById = Object.fromEntries((tutors || []).map((item) => [item.id, item]));
+      if (orders.status === 'rejected') {
+        throw orders.reason;
+      }
+      if (!Array.isArray(orders.value)) {
+        throw new Error('Сервер вернул некорректный список заявок.');
+      }
+      state.orders = orders.value;
+      const courseList = Array.isArray(courses.value) ? courses.value : [];
+      const tutorList = Array.isArray(tutors.value) ? tutors.value : [];
+      state.coursesById = Object.fromEntries(courseList.map((item) => [item.id, item]));
+      state.tutorsById = Object.fromEntries(tutorList.map((item) => [item.id, item]));
       renderOrders();
+      if (courses.status === 'rejected' || tutors.status === 'rejected') {
+        Notifications.warning('Не удалось загрузить часть сведений о курсах и репетиторах.');
+      }
     } catch (error) {
       document.getElementById('orders-table-body').innerHTML =
         `<tr><td colspan="5" class="text-center text-danger">${escapeHtml(error.message)}</td></tr>`;
