@@ -186,3 +186,30 @@ body {
     padding: 1rem;
   }
 }
+
+/* Long lists must wrap without widening the entire page. */
+.pagination {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.pagination .page-item .page-link {
+  margin-left: 0;
+  border-radius: 0.375rem;
+}
+
+.course-card,
+#resource-details,
+.site-footer {
+  overflow-wrap: anywhere;
+}
+
+.course-card .d-flex {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 575.98px) {
+  #resources-map {
+    height: clamp(240px, 50vh, 360px);
+  }
+}

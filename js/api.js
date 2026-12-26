@@ -30,7 +30,7 @@ const ApiClient = (() => {
       if (text) {
         try {
           data = JSON.parse(text);
-        } catch (_error) {
+        } catch {
           throw new Error(response.ok ? 'Сервер вернул некорректный JSON'
             : `Ошибка сервера (${response.status})`);
         }
@@ -45,10 +45,10 @@ const ApiClient = (() => {
       return data;
     } catch (error) {
       if (error.name === 'AbortError') {
-        throw new Error('Сервер не ответил вовремя. Повторите попытку.');
+        throw new Error('Сервер не ответил вовремя. Повторите попытку.', { cause: error });
       }
       if (error instanceof TypeError) {
-        throw new Error('Нет соединения с API. Проверьте подключение к интернету.');
+        throw new Error('Нет соединения с API. Проверьте подключение к интернету.', { cause: error });
       }
       throw error;
     } finally {

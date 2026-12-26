@@ -1,0 +1,23 @@
+{
+  "name": "linguanova-webdev-exam",
+  "version": "1.0.0",
+  "scripts": {
+    "lint:js": "eslint js --max-warnings=0",
+    "lint:html": "htmlhint index.html profile.html",
+    "lint": "npm run lint:js && npm run lint:html",
+    "test:responsive": "node tests/responsive.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "bootstrap": "5.3.3",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "htmlhint": "1.9.2",
+    "leaflet": "1.9.4",
+    "playwright": "1.66.1"
+  },
+  "private": true,
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  }
+}
