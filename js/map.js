@@ -3,58 +3,68 @@ const ResourcesMap = (() => {
   const resources = [
     {
       id: 1,
-      name: 'Городская библиотека иностранных языков',
+      name: 'Библиотека иностранной литературы им. М. И. Рудомино',
       type: 'library',
-      address: 'ул. Книжная, 5',
-      hours: 'Пн–Сб 10:00–20:00',
-      contact: '+7 (495) 111-22-33',
-      description: 'Каталог литературы на английском, немецком и французском, залы для самостоятельной подготовки.',
-      keywords: ['библиотека', 'ресурсы', 'иностранные языки'],
-      coords: [55.7558, 37.6173]
+      address: 'Москва, ул. Николоямская, 1',
+      hours: 'Будни 11:00–21:00, сб–вс 11:00–19:00; последний четверг месяца — санитарный день',
+      contact: '+7 (495) 915-36-41, spravka@libfl.ru',
+      description: 'Иностранные книги, читальные залы и культурно-образовательные центры для самостоятельного изучения языков.',
+      keywords: ['библиотека', 'книги', 'ресурсы', 'иностранные языки'],
+      coords: [55.748241, 37.648142],
+      source: 'https://libfl.ru/ru/contacts',
+      mapSource: 'https://yandex.com/maps/213/moscow/house/nikoloyamskaya_ulitsa_1/Z04YcANoSEEFQFtvfXt1eX5nZA%3D%3D/inside/'
     },
     {
       id: 2,
-      name: 'Language Café Mosaic',
+      name: 'Английский клуб',
       type: 'cafe',
-      address: 'ул. Разговорная, 18',
-      hours: 'Ежедневно 12:00–23:00',
-      contact: 'cafe@mosaic.example',
-      description: 'Кафе языкового обмена: разговорные столы, тематические вечера и speaking clubs.',
-      keywords: ['кафе', 'языковой клуб', 'обмен'],
-      coords: [55.7512, 37.6185]
+      address: 'Москва, Лялин пер., 3а, учебный центр, ауд. 34',
+      hours: 'Основная встреча: пт 19:00–21:30; уточнить запись и дату',
+      contact: 'info@eng-club.ru',
+      description: 'Разговорная практика английского языка в небольших группах с обсуждениями на разные темы.',
+      keywords: ['языковой клуб', 'разговорный клуб', 'кафе', 'speaking club', 'английский', 'english'],
+      coords: [55.760768, 37.652274],
+      source: 'https://eng-club.ru/contacts/',
+      mapSource: 'https://yandex.com/maps/213/moscow/house/lyalin_pereulok_3a/Z04YcAJiS0IDQFtvfXt3cXtlbA%3D%3D/'
     },
     {
       id: 3,
-      name: 'Культурный центр «Полиглот»',
+      name: 'Институт Сервантеса',
       type: 'community',
-      address: 'пр. Культуры, 7',
-      hours: 'Вт–Вс 11:00–19:00',
-      contact: '+7 (495) 222-33-44',
-      description: 'Кинопоказы, мастер-классы и клубы по интересам для изучающих языки.',
-      keywords: ['культурный центр', 'клуб'],
-      coords: [55.7601, 37.605]
+      address: 'Москва, Новинский бульвар, 20а, стр. 1–2',
+      hours: 'Центр: пн–пт 09:15–21:45, сб–вс 09:30–20:30; часы администрации и библиотеки отличаются',
+      contact: '+7 (495) 285-64-58, cenmos@cervantes.es',
+      description: 'Испанский язык, культурные мероприятия, библиотека имени Мигеля Делибеса и знакомство с культурами испаноязычных стран.',
+      keywords: ['культурный центр', 'испанский', 'библиотека', 'испания'],
+      coords: [55.755662, 37.58552],
+      source: 'https://moscu.cervantes.es/ru/gde_nakhoditsia_institut_cervantesa.htm',
+      mapSource: 'https://yandex.com/maps/213/moscow/house/Z04Ycw9lTEcHQFtvfXt0dHplZg%3D%3D/'
     },
     {
       id: 4,
-      name: 'Частная школа SpeakUp',
+      name: 'BKC — Охотный ряд',
       type: 'private',
-      address: 'ул. Практическая, 3',
-      hours: 'Пн–Пт 09:00–21:00',
-      contact: '+7 (495) 333-44-55',
-      description: 'Частные языковые курсы и подготовка к IELTS / TOEFL / TestDaF.',
-      keywords: ['курсы', 'частные', 'экзамены'],
-      coords: [55.7485, 37.6302]
+      address: 'Москва, Газетный пер., 3–5, стр. 1, подъезд 6, этаж 6',
+      hours: 'Пн–пт 10:00–20:00; сб–вс — выходные',
+      contact: '+7 (495) 162-57-37, globus@bkc.ru',
+      description: 'Центр частных курсов иностранных языков; подбор групп, форматов занятий и консультации по программам.',
+      keywords: ['частные курсы', 'английский', 'иностранные языки', 'bkc'],
+      coords: [55.757339, 37.607547],
+      source: 'https://www.bkc.ru/contacts/',
+      mapSource: 'https://yandex.by/maps/213/moscow/house/gazetny_pereulok_3_5s1/Z04YcAdnTEEAQFtvfXt0dn9gbQ%3D%3D/inside/?page=2'
     },
     {
       id: 5,
-      name: 'Лингвистический факультет МГУ (ресурсы)',
+      name: 'Московский государственный лингвистический университет (МГЛУ)',
       type: 'education',
-      address: 'Ленинские горы, 1',
-      hours: 'Пн–Пт 09:00–18:00',
-      contact: 'info@edu.example',
-      description: 'Открытые лекции, медиатека и консультации по академическому письму.',
-      keywords: ['образовательные учреждения', 'курсы иностранного языка'],
-      coords: [55.7033, 37.5303]
+      address: 'Москва, ул. Остоженка, 38, стр. 1',
+      hours: 'График подразделения и допуск посетителей уточняйте заранее',
+      contact: '+7 (499) 245-06-12, info@linguanet.ru',
+      description: 'Университет с программами по лингвистике и переводу, дополнительным образованием и курсами иностранных языков. Метка у главного корпуса.',
+      keywords: ['образовательные учреждения', 'университет', 'мглу', 'лингвистика', 'перевод', 'курсы'],
+      coords: [55.73876, 37.593983],
+      source: 'https://www.linguanet.ru/kontakty/',
+      mapSource: 'https://yandex.com/maps/213/moscow/house/ulitsa_ostozhenka_38s1/Z04Ycw5jQE0EQFtvfXtyeXtmbQ%3D%3D/inside/'
     }
   ];
 
@@ -94,7 +104,12 @@ const ResourcesMap = (() => {
         <p class="mb-1"><strong>Адрес:</strong> ${item.address}</p>
         <p class="mb-1"><strong>Часы работы:</strong> ${item.hours}</p>
         <p class="mb-1"><strong>Контакты:</strong> ${item.contact}</p>
-        <p class="mb-0">${item.description}</p>
+        <p class="mb-2">${item.description}</p>
+        <p class="mb-2">
+          <a href="${item.source}" target="_blank" rel="noopener noreferrer">Официальный источник</a> ·
+          <a href="${item.mapSource}" target="_blank" rel="noopener noreferrer">Адрес на карте</a>
+        </p>
+        <p class="small text-muted mb-0">Сведения проверены 25.12.2026. Перед визитом уточните расписание.</p>
       </div>
     `;
   }
@@ -121,6 +136,8 @@ const ResourcesMap = (() => {
       renderDetails(null);
       document.getElementById('resource-details').innerHTML =
         '<p class="text-muted mb-0">Ничего не найдено по заданным условиям.</p>';
+    } else {
+      renderDetails(null);
     }
   }
 
